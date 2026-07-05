@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory System</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">IS</span>
+        <div>
+          <strong>Inventory</strong>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav">
+        <div class="nav-section">
+          <p>Items</p>
+          <button class="nav-link active" type="button" data-view="items">Items</button>
+        </div>
+        <div class="nav-section">
+          <p>Settings</p>
+          <button class="nav-link" type="button" data-view="settings">Inventory Settings</button>
+          <button class="nav-link" type="button" data-view="generic" data-module="warehouses">Warehouses</button>
+        </div>
+        <div class="nav-section">
+          <p>Inventory</p>
+          <button class="nav-link" type="button" data-view="generic" data-module="inventoryAdjustments">Inventory Adjustments</button>
+          <button class="nav-link" type="button" data-view="generic" data-module="transferOrders">Transfer Orders</button>
+          <button class="nav-link" type="button" data-view="generic" data-module="packages">Packages</button>
+          <button class="nav-link" type="button" data-view="generic" data-module="shipments">Shipments</button>
+        </div>
+        <div class="nav-section">
+          <p>Sales</p>
+          <button class="nav-link" type="button" data-view="generic" data-module="customers">Customers</button>
+          <button class="nav-link" type="button" data-view="generic" data-module="salesOrders">Sales Orders</button>
+          <button class="nav-link" type="button" data-view="generic" data-module="invoices">Invoices</button>
+          <button class="nav-link" type="button" data-view="generic" data-module="salesReturns">Sales Returns</button>
+          <button class="nav-link" type="button" data-view="generic" data-module="creditNotes">Credit Notes</button>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Simple inventory</p>
+          <h1 id="page-title">Items</h1>
+        </div>
+      </header>
+
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+
+      <section id="items-view" class="view active-view">
+        <div id="item-form-panel" class="panel hidden">
+          <div class="panel-header">
+            <div>
+              <h2 id="item-form-title">New Item</h2>
+              <p>Create and manage inventory items.</p>
+            </div>
+            <div class="button-group">
+              <button class="secondary" id="reset-item-form" type="button">Clear</button>
+              <button class="secondary" id="cancel-item-form" type="button">Cancel</button>
+            </div>
+          </div>
+
+          <form id="item-form" class="form-grid">
+            <input type="hidden" id="item-id">
+
+            <label>
+              Name *
+              <input id="item-name" type="text" required placeholder="Product name">
+            </label>
+
+            <label>
+              SKU
+              <input id="item-sku" type="text" placeholder="SKU-001">
+            </label>
+
+            <label>
+              Unit
+              <input id="item-unit" type="text" placeholder="pcs, kg, box">
+            </label>
+
+            <label>
+              Purchase Price *
+              <input id="item-purchase-price" type="number" step="0.01" min="0" required>
+            </label>
+
+            <label>
+              Selling Price *
+              <input id="item-selling-price" type="number" step="0.01" min="0" required>
+            </label>
+
+            <label>
+              Loading Warehouse
+              <select id="item-loading-warehouse"></select>
+            </label>
+
+            <label>
+              Opening Quantity
+              <input id="item-opening-quantity" type="number" step="0.001" min="0" placeholder="0">
+            </label>
+
+            <label class="full-width">
+              Description
+              <textarea id="item-description" rows="3" placeholder="Short item description"></textarea>
+            </label>
+
+            <div class="form-actions full-width">
+              <button type="submit" id="item-submit">Save Item</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="item-list-panel" class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Active Items</h2>
+              <p>All records from the backend item master.</p>
+            </div>
+            <div class="button-group">
+              <button id="new-item" type="button">+ New</button>
+              <button class="secondary" id="refresh-items" type="button">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>SKU</th>
+                  <th>Price</th>
+                </tr>
+              </thead>
+              <tbody id="items-table"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="item-details-panel" class="panel hidden">
+          <div class="panel-header">
+            <div>
+              <h2 id="item-details-title">Item Details</h2>
+              <p>Item master data and warehouse-wise storage quantity.</p>
+            </div>
+            <div class="button-group">
+              <button class="secondary" id="add-item-warehouse" type="button">Add Warehouse</button>
+              <button class="secondary" id="edit-selected-item" type="button">Edit</button>
+              <button class="secondary" id="toggle-selected-item" type="button">Inactive</button>
+              <button class="danger" id="delete-selected-item" type="button">Delete</button>
+              <button class="secondary" id="close-item-details" type="button">Back</button>
+            </div>
+          </div>
+
+<div id="item-details-body" class="detail-grid">
+            <div class="detail-card"><span>SKU</span><strong data-detail="sku"></strong></div>
+            <div class="detail-card"><span>Name</span><strong data-detail="name"></strong></div>
+            <div class="detail-card"><span>Unit</span><strong data-detail="unit"></strong></div>
+            <div class="detail-card"><span>Purchase Price</span><strong data-detail="purchasePrice"></strong></div>
+            <div class="detail-card"><span>Selling Price</span><strong data-detail="sellingPrice"></strong></div>
+            <div class="detail-card"><span>Description</span><strong data-detail="description"></strong></div>
+          </div>
+
+          <form id="item-warehouse-form" class="form-grid stock-form hidden">
+            <label>
+              Warehouse *
+              <select id="detail-warehouse" required></select>
+            </label>
+            <label>
+              Stock on Hand *
+              <input id="detail-warehouse-quantity" type="number" step="0.001" min="0" required>
+            </label>
+            <div class="form-actions">
+              <button id="item-warehouse-submit" type="submit">Save Warehouse</button>
+              <button class="secondary" id="cancel-item-warehouse" type="button">Cancel</button>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Warehouse</th>
+                  <th>Stock on Hand</th>
+                  <th>Committed Stock</th>
+                  <th>Available for Sale</th>
+                  <th>In Transit</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="item-stock-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="generic-view" class="view">
+        <div id="generic-form-panel" class="panel hidden">
+          <div class="panel-header">
+            <div>
+              <h2 id="generic-form-title">New Record</h2>
+              <p id="generic-help">Create and manage records from this module.</p>
+            </div>
+            <div class="button-group">
+              <button class="secondary" id="reset-generic-form" type="button">Clear</button>
+              <button class="secondary" id="cancel-generic-form" type="button">Cancel</button>
+            </div>
+          </div>
+
+          <form id="generic-form" class="form-grid" novalidate>
+            <input type="hidden" id="generic-id">
+<div id="module-form-warehouses" class="module-form form-grid full-width hidden">
+              <label>Warehouse Name *
+                <input data-field="warehouseName" type="text" required>
+              </label>
+              <label>Location
+                <input data-field="location" type="text">
+              </label>
+              <label>Status
+                <select data-field="status" data-type="select">
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="module-form-customers" class="module-form form-grid full-width hidden">
+              <label>Name *
+                <input data-field="name" type="text" required>
+              </label>
+              <label>Email
+                <input data-field="email" type="email">
+              </label>
+              <label>Phone
+                <input data-field="phone" type="text">
+              </label>
+              <label class="full-width">Billing Address
+                <textarea data-field="billingAddress" rows="3"></textarea>
+              </label>
+              <label class="full-width">Shipping Address
+                <textarea data-field="shippingAddress" rows="3"></textarea>
+              </label>
+            </div>
+
+            <div id="module-form-inventoryAdjustments" class="module-form form-grid full-width hidden">
+              <label>Adjustment Number *
+                <input data-field="adjustmentNumber" type="text" required>
+              </label>
+              <label>Warehouse *
+                <select data-field="warehouse" data-type="relation" data-ref="warehouses" required></select>
+              </label>
+              <label>Reason
+                <input data-field="reason" type="text">
+              </label>
+            </div>
+
+            <div id="module-form-transferOrders" class="module-form form-grid full-width hidden">
+              <label>Transfer Order Number
+                <input data-field="transferOrderNumber" type="text">
+              </label>
+              <label>From Warehouse *
+                <select data-field="fromWarehouse" data-type="relation" data-ref="warehouses" required></select>
+              </label>
+              <label>To Warehouse *
+                <select data-field="toWarehouse" data-type="relation" data-ref="warehouses" required></select>
+              </label>
+              <label>Item *
+                <select data-field="item" data-type="relation" data-ref="items" required></select>
+              </label>
+              <label>Quantity *
+                <input data-field="quantity" type="number" step="0.001" required>
+              </label>
+            </div>
+
+            <div id="module-form-packages" class="module-form form-grid full-width hidden">
+              <label>Package Number *
+                <input data-field="packageNumber" type="text" required>
+              </label>
+              <label>Sales Order *
+                <select data-field="salesOrder" data-type="relation" data-ref="salesOrders" required></select>
+              </label>
+              <label>Packed Date
+                <input data-field="packedDate" type="datetime-local">
+              </label>
+            </div>
+
+            <div id="module-form-shipments" class="module-form form-grid full-width hidden">
+              <label>Shipment Number *
+                <input data-field="shipmentNumber" type="text" required>
+              </label>
+              <label>Package *
+                <select data-field="salesPackage" data-type="relation" data-ref="packages" required></select>
+              </label>
+              <label>Carrier
+                <input data-field="carrier" type="text">
+              </label>
+              <label>Shipment Status
+                <input data-field="shipmentStatus" type="text">
+              </label>
+              <label>Shipment Date
+                <input data-field="shipmentDate" type="datetime-local">
+              </label>
+            </div>
+
+            <div id="module-form-salesOrders" class="module-form form-grid full-width hidden">
+              <input type="hidden" data-field="status" value="CONFIRMED">
+              <label>Sales Order Number *
+                <input data-field="soNumber" type="text" required>
+              </label>
+              <label>Customer *
+                <select data-field="customer" data-type="relation" data-ref="customers" required></select>
+              </label>
+              <label>Warehouse *
+                <select data-field="warehouse" data-type="relation" data-ref="warehouses" required></select>
+              </label>
+              <label>Order Date
+                <input data-field="orderDate" type="date">
+              </label>
+            </div>
+
+            <div id="module-form-invoices" class="module-form form-grid full-width hidden">
+              <input type="hidden" data-field="status" value="ACTIVE">
+              <label>Invoice Number *
+                <input data-field="invoiceNumber" type="text" required>
+              </label>
+              <label>Customer *
+                <select data-field="customer" data-type="relation" data-ref="customers" required></select>
+              </label>
+              <label>Sales Order
+                <select data-field="salesOrder" data-type="relation" data-ref="salesOrders"></select>
+              </label>
+              <label>Invoice Date
+                <input data-field="invoiceDate" type="date">
+              </label>
+            </div>
+
+            <div id="module-form-salesReturns" class="module-form form-grid full-width hidden">
+              <label>Return Number *
+                <input data-field="returnNumber" type="text" required>
+              </label>
+              <label>Invoice
+                <select data-field="invoice" data-type="relation" data-ref="invoices"></select>
+              </label>
+            </div>
+
+            <div id="module-form-creditNotes" class="module-form form-grid full-width hidden">
+              <label>Credit Note Number *
+                <input data-field="creditNoteNumber" type="text" required>
+              </label>
+              <label>Sales Return
+                <select data-field="salesReturn" data-type="relation" data-ref="salesReturns"></select>
+              </label>
+              <label>Credit Amount
+                <input data-field="amount" type="number" step="0.01">
+              </label>
+            </div>
+            <div id="generic-lines" class="module-lines full-width hidden">
+              <div class="component-header">
+                <div>
+                  <h3 id="generic-lines-title">Line Items</h3>
+                  <p>Add item rows for this document.</p>
+                </div>
+                <button class="secondary" id="add-generic-line" type="button">Add Row</button>
+              </div>
+              <div id="generic-line-rows" class="line-rows"></div>
+              <div id="generic-order-total" class="order-total hidden">
+                <span>Total</span>
+                <strong id="generic-order-total-value">0.00</strong>
+              </div>
+            </div>
+            <div class="form-actions full-width">
+              <button type="button" id="generic-submit">Save</button>
+              <button class="secondary hidden" id="generic-save-draft" type="button">Save as Draft</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="generic-list-panel" class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="generic-list-title">Records</h2>
+              <p>Simple list with edit and delete actions.</p>
+            </div>
+            <div class="button-group">
+              <button id="new-generic" type="button">+ New</button>
+              <button class="secondary" id="refresh-generic" type="button">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead class="module-table-head" data-module="warehouses">
+                  <tr><th>Warehouse Name</th><th>Location</th><th>Status</th></tr>
+                </thead>
+                <thead class="module-table-head hidden" data-module="customers">
+                  <tr><th>Name</th><th>Email</th><th>Phone</th></tr>
+                </thead>
+                <thead class="module-table-head hidden" data-module="inventoryAdjustments">
+                  <tr><th>Adjustment Number</th><th>Warehouse</th><th>Reason</th></tr>
+                </thead>
+                <thead class="module-table-head hidden" data-module="transferOrders">
+                  <tr><th>Transfer Order Number</th><th>From Warehouse</th><th>To Warehouse</th><th>Item</th><th>Quantity</th></tr>
+                </thead>
+                <thead class="module-table-head hidden" data-module="packages">
+                  <tr><th>Package Number</th><th>Sales Order</th><th>Packed Date</th></tr>
+                </thead>
+                <thead class="module-table-head hidden" data-module="shipments">
+                  <tr><th>Shipment Number</th><th>Package</th><th>Carrier</th><th>Shipment Status</th></tr>
+                </thead>
+                <thead class="module-table-head hidden" data-module="salesOrders">
+                  <tr><th>Sales Order Number</th><th>Customer</th><th>Warehouse</th><th>Order Date</th><th>Status</th><th>Invoiced</th><th>Payment</th><th>Packed</th><th>Shipped</th></tr>
+                </thead>
+                <thead class="module-table-head hidden" data-module="invoices">
+                  <tr><th>Invoice Number</th><th>Customer</th><th>Sales Order</th><th>Invoice Date</th><th>Payment</th><th>Status</th></tr>
+                </thead>
+                <thead class="module-table-head hidden" data-module="salesReturns">
+                  <tr><th>Return Number</th><th>Invoice</th><th>Status</th></tr>
+                </thead>
+                <thead class="module-table-head hidden" data-module="creditNotes">
+                  <tr><th>Credit Note Number</th><th>Customer</th><th>Sales Return</th><th>Amount</th><th>Status</th></tr>
+                </thead>
+              <tbody id="generic-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="generic-details-panel" class="panel hidden">
+          <div class="panel-header">
+            <div>
+              <h2 id="generic-details-title">Details</h2>
+              <p id="generic-details-help">Record details.</p>
+            </div>
+            <div class="button-group">
+              <button class="secondary hidden" id="record-invoice-payment" type="button">Record Payment</button>
+              <button class="secondary hidden" id="convert-so-invoice" type="button">Convert to Invoice</button>
+              <button class="secondary hidden" id="create-so-package" type="button">Create Package</button>
+              <button class="secondary hidden" id="create-so-shipment" type="button">Create Shipment</button>
+              <button class="secondary hidden" id="create-so-return" type="button">Sales Return</button>
+              <button class="secondary hidden" id="create-so-credit-note" type="button">Create Credit Note</button>
+              <button class="secondary hidden" id="receive-sales-return" type="button">Mark as Received</button>
+              <button class="secondary" id="edit-generic-detail" type="button">Edit</button>
+              <button class="secondary" id="toggle-generic-detail" type="button">Inactive</button>
+              <button class="danger" id="delete-generic-detail" type="button">Delete</button>
+              <button class="secondary" id="close-generic-details" type="button">Back</button>
+            </div>
+          </div>
+<div id="module-details-warehouses" class="module-details detail-grid hidden">
+            <div class="detail-card"><span>Warehouse Name</span><strong data-detail="warehouseName"></strong></div>
+            <div class="detail-card"><span>Location</span><strong data-detail="location"></strong></div>
+            <div class="detail-card"><span>Status</span><strong data-detail="status"></strong></div>
+          </div>
+          <div id="module-details-customers" class="module-details detail-grid hidden">
+            <div class="detail-card"><span>Name</span><strong data-detail="name"></strong></div>
+            <div class="detail-card"><span>Email</span><strong data-detail="email"></strong></div>
+            <div class="detail-card"><span>Phone</span><strong data-detail="phone"></strong></div>
+            <div class="detail-card"><span>Billing Address</span><strong data-detail="billingAddress"></strong></div>
+            <div class="detail-card"><span>Shipping Address</span><strong data-detail="shippingAddress"></strong></div>
+            <div class="detail-card"><span>Credit Amount</span><strong data-detail="availableCredit"></strong></div>
+          </div>
+          <div id="module-details-inventoryAdjustments" class="module-details detail-grid hidden">
+            <div class="detail-card"><span>Adjustment Number</span><strong data-detail="adjustmentNumber"></strong></div>
+            <div class="detail-card"><span>Warehouse</span><strong data-detail="warehouse"></strong></div>
+            <div class="detail-card"><span>Reason</span><strong data-detail="reason"></strong></div>
+          </div>
+          <div id="module-details-transferOrders" class="module-details detail-grid hidden">
+            <div class="detail-card"><span>Transfer Order Number</span><strong data-detail="transferOrderNumber"></strong></div>
+            <div class="detail-card"><span>From Warehouse</span><strong data-detail="fromWarehouse"></strong></div>
+            <div class="detail-card"><span>To Warehouse</span><strong data-detail="toWarehouse"></strong></div>
+            <div class="detail-card"><span>Item</span><strong data-detail="item"></strong></div>
+            <div class="detail-card"><span>Quantity</span><strong data-detail="quantity"></strong></div>
+          </div>
+          <div id="module-details-packages" class="module-details detail-grid hidden">
+            <div class="detail-card"><span>Package Number</span><strong data-detail="packageNumber"></strong></div>
+            <div class="detail-card"><span>Sales Order</span><strong data-detail="salesOrder"></strong></div>
+            <div class="detail-card"><span>Packed Date</span><strong data-detail="packedDate"></strong></div>
+          </div>
+          <div id="module-details-shipments" class="module-details detail-grid hidden">
+            <div class="detail-card"><span>Shipment Number</span><strong data-detail="shipmentNumber"></strong></div>
+            <div class="detail-card"><span>Package</span><strong data-detail="salesPackage"></strong></div>
+            <div class="detail-card"><span>Carrier</span><strong data-detail="carrier"></strong></div>
+            <div class="detail-card"><span>Shipment Status</span><strong data-detail="shipmentStatus"></strong></div>
+            <div class="detail-card"><span>Shipment Date</span><strong data-detail="shipmentDate"></strong></div>
+          </div>
+          <div id="module-details-salesOrders" class="module-details detail-grid hidden">
+            <div class="detail-card"><span>Sales Order Number</span><strong data-detail="soNumber"></strong></div>
+            <div class="detail-card"><span>Customer</span><strong data-detail="customer"></strong></div>
+            <div class="detail-card"><span>Warehouse</span><strong data-detail="warehouse"></strong></div>
+            <div class="detail-card"><span>Order Date</span><strong data-detail="orderDate"></strong></div>
+            <div class="detail-card"><span>Status</span><strong data-detail="status"></strong></div>
+            <div class="detail-card"><span>Invoiced</span><strong data-detail="invoiced"></strong></div>
+            <div class="detail-card"><span>Payment</span><strong data-detail="payment"></strong></div>
+            <div class="detail-card"><span>Packed</span><strong data-detail="packed"></strong></div>
+            <div class="detail-card"><span>Shipped</span><strong data-detail="shipped"></strong></div>
+            <div class="detail-card"><span>Invoice ID</span><strong data-detail="invoiceId"></strong></div>
+            <div class="detail-card"><span>Package ID</span><strong data-detail="packageId"></strong></div>
+            <div class="detail-card"><span>Shipment ID</span><strong data-detail="shipmentId"></strong></div>
+          </div>
+          <div id="module-details-invoices" class="module-details detail-grid hidden">
+            <div class="detail-card"><span>Invoice Number</span><strong data-detail="invoiceNumber"></strong></div>
+            <div class="detail-card"><span>Customer</span><strong data-detail="customer"></strong></div>
+            <div class="detail-card"><span>Sales Order</span><strong data-detail="salesOrder"></strong></div>
+            <div class="detail-card"><span>Invoice Date</span><strong data-detail="invoiceDate"></strong></div>
+            <div class="detail-card"><span>Status</span><strong data-detail="status"></strong></div>
+            <div class="detail-card"><span>Payment Status</span><strong data-detail="paymentStatus"></strong></div>
+            <div class="detail-card"><span>Invoice Total</span><strong data-detail="totalAmount"></strong></div>
+            <div class="detail-card"><span>Amount Paid</span><strong data-detail="amountPaid"></strong></div>
+            <div class="detail-card"><span>Balance Due</span><strong data-detail="balanceDue"></strong></div>
+            <div class="detail-card"><span>Customer Credit Available</span><strong data-detail="availableCredit"></strong></div>
+          </div>
+          <div id="module-details-salesReturns" class="module-details detail-grid hidden">
+            <div class="detail-card"><span>Return Number</span><strong data-detail="returnNumber"></strong></div>
+            <div class="detail-card"><span>Invoice</span><strong data-detail="invoice"></strong></div>
+            <div class="detail-card"><span>Status</span><strong data-detail="status"></strong></div>
+          </div>
+          <div id="module-details-creditNotes" class="module-details detail-grid hidden">
+            <div class="detail-card"><span>Credit Note Number</span><strong data-detail="creditNoteNumber"></strong></div>
+            <div class="detail-card"><span>Customer</span><strong data-detail="customer"></strong></div>
+            <div class="detail-card"><span>Sales Return</span><strong data-detail="salesReturn"></strong></div>
+            <div class="detail-card"><span>Credit Amount</span><strong data-detail="amount"></strong></div>
+            <div class="detail-card"><span>Amount Used</span><strong data-detail="amountUsed"></strong></div>
+            <div class="detail-card"><span>Available Credit</span><strong data-detail="availableCreditNote"></strong></div>
+            <div class="detail-card"><span>Status</span><strong data-detail="status"></strong></div>
+          </div>
+          <form id="invoice-payment-form" class="form-grid stock-form hidden">
+            <p class="field-help full-width">
+              Invoice balance due: <strong id="invoice-payment-balance">-</strong><br>
+              Customer credit available: <strong id="invoice-payment-credit">-</strong>
+            </p>
+            <label class="full-width">
+              <span class="checkbox-row">
+                <input type="checkbox" id="invoice-payment-apply-credit">
+                Use customer credit for part of this payment
+              </span>
+            </label>
+            <label id="invoice-payment-credit-wrap" class="full-width hidden">
+              Credit amount to apply
+              <input id="invoice-payment-credit-amount" type="number" step="0.01" min="0" placeholder="How much credit to use?">
+            </label>
+            <label>
+              Cash amount to collect
+              <input id="invoice-payment-amount" type="number" step="0.01" min="0">
+            </label>
+            <p id="invoice-payment-summary" class="field-help full-width payment-summary hidden">
+              Credit applied: <strong id="invoice-payment-summary-credit">0.00</strong><br>
+              Cash to collect: <strong id="invoice-payment-summary-cash">0.00</strong><br>
+              Total payment: <strong id="invoice-payment-summary-total">0.00</strong>
+              (Balance due: <strong id="invoice-payment-summary-balance">0.00</strong>)
+            </p>
+            <label>
+              Payment Date
+              <input id="invoice-payment-date" type="date">
+            </label>
+            <label class="full-width">
+              Notes
+              <input id="invoice-payment-notes" type="text" placeholder="Optional payment note">
+            </label>
+            <div class="form-actions full-width">
+              <button type="submit">Save Payment</button>
+              <button class="secondary" id="cancel-invoice-payment" type="button">Cancel</button>
+            </div>
+          </form>
+          <div id="generic-details-lines" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr id="generic-details-lines-head"></tr>
+              </thead>
+              <tbody id="generic-details-lines-body"></tbody>
+              <tfoot id="generic-details-lines-foot"></tfoot>
+            </table>
+          </div>
+          <div id="invoice-payment-history" class="payment-history hidden">
+            <h3>Payment History</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="invoice-payment-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="settings-view" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Inventory Settings</h2>
+              <p>Configure inventory behavior for sales and invoicing.</p>
+            </div>
+          </div>
+
+          <form id="inventory-settings-form" class="form-grid">
+            <label class="full-width">
+              <span class="checkbox-row">
+                <input type="checkbox" id="allow-excess-invoice-quantity">
+                Allow excess invoice quantity
+              </span>
+            </label>
+            <p class="field-help full-width">
+              When disabled, invoice quantity cannot exceed the remaining sales order quantity.
+              When enabled, you can invoice more than the remaining order quantity.
+            </p>
+            <div class="form-actions full-width">
+              <button type="submit" id="inventory-settings-submit">Save Settings</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script id="modules-config" type="application/json">
+{
+  "inventoryAdjustments": {
+    "title": "Inventory Adjustments",
+    "endpoint": "/inventory-adjustments",
+    "help": "Record quantity corrections for warehouse stock.",
+    "combineLinesWithParent": true,
+    "tableFields": ["adjustmentNumber", "warehouse", "reason"],
+    "lines": { "template": "line-template-inventoryAdjustments", "title": "Adjusted Items", "detailField": "items", "lineFields": ["item", "oldQuantity", "newQuantity", "difference"] }
+  },
+  "transferOrders": {
+    "title": "Transfer Orders",
+    "endpoint": "/transfer-orders",
+    "help": "Move stock between warehouses for a selected item.",
+    "allowDelete": false,
+    "allowStatusToggle": false,
+    "tableFields": ["transferOrderNumber", "fromWarehouse", "toWarehouse", "item", "quantity"]
+  },
+  "packages": {
+    "title": "Packages",
+    "endpoint": "/packages",
+    "help": "Pack sales order items before shipment.",
+    "tableFields": ["packageNumber", "salesOrder", "packedDate"],
+    "lines": { "template": "line-template-packages", "title": "Package Items", "parentField": "salesPackage", "endpoint": "/package-items", "lineFields": ["item", "quantity"] }
+  },
+  "shipments": {
+    "title": "Shipments",
+    "endpoint": "/shipments",
+    "help": "Track carrier and shipment details for packages.",
+    "tableFields": ["shipmentNumber", "salesPackage", "carrier", "shipmentStatus"]
+  },
+  "warehouses": {
+    "title": "Warehouses",
+    "endpoint": "/warehouses",
+    "listEndpoint": "/warehouses/all",
+    "help": "Create warehouse records used by inventory modules.",
+    "tableFields": ["warehouseName", "location", "status"]
+  },
+  "customers": {
+    "title": "Customers",
+    "endpoint": "/customers",
+    "help": "Manage customer master data.",
+    "tableFields": ["name", "email", "phone"]
+  },
+  "salesOrders": {
+    "title": "Sales Orders",
+    "endpoint": "/sales-orders",
+    "help": "Create sales orders for customers. Save as draft to finish later.",
+    "combineLinesWithParent": true,
+    "showOrderTotal": true,
+    "saveAsDraft": true,
+    "allowStatusToggle": false,
+    "draftOptionalFields": ["soNumber", "customer", "warehouse"],
+    "tableFields": ["soNumber", "customer", "warehouse", "orderDate", "status", "invoiced", "payment", "packed", "shipped"],
+    "lines": { "template": "line-template-salesOrders", "title": "Order Items", "detailField": "items", "lineFields": ["item", "orderedQty", "rate"] }
+  },
+  "invoices": {
+    "title": "Invoices",
+    "endpoint": "/invoices",
+    "help": "Bill customers for sales orders. Save as draft to finish later.",
+    "combineLinesWithParent": true,
+    "showOrderTotal": true,
+    "saveAsDraft": true,
+    "allowStatusToggle": false,
+    "draftOptionalFields": ["invoiceNumber", "customer"],
+    "tableFields": ["invoiceNumber", "customer", "salesOrder", "invoiceDate", "paymentStatus", "status"],
+    "lines": { "template": "line-template-invoices", "title": "Invoice Items", "detailField": "items", "lineFields": ["item", "quantity", "rate", "tax"] }
+  },
+  "salesReturns": {
+    "title": "Sales Returns",
+    "endpoint": "/sales-returns",
+    "help": "Record returned customer goods from shipped sales orders.",
+    "allowCreate": false,
+    "allowStatusToggle": false,
+    "tableFields": ["returnNumber", "invoice", "status"],
+    "lines": { "template": "line-template-salesReturns", "title": "Returned Items", "parentField": "salesReturn", "endpoint": "/sales-return-items", "lineFields": ["item", "quantity", "reason"] }
+  },
+  "creditNotes": {
+    "title": "Credit Notes",
+    "endpoint": "/credit-notes",
+    "help": "Issue customer credit from received sales returns.",
+    "allowCreate": false,
+    "allowStatusToggle": false,
+    "showOrderTotal": true,
+    "tableFields": ["creditNoteNumber", "customer", "salesReturn", "amount", "status"],
+    "lines": { "template": "line-template-creditNotes", "title": "Credit Items", "detailField": "items", "lineFields": ["item", "quantity", "rate", "lineTotal"] }
+  }
+}
+  </script>
+
+  <template id="line-template-inventoryAdjustments">
+    <div class="line-row">
+      <label>Item *<select data-field="item" data-type="relation" data-ref="items" required></select></label>
+      <label>Quantity Available<input data-field="oldQuantity" type="number" step="0.001"></label>
+      <label>New Qty<input data-field="newQuantity" type="number" step="0.001"></label>
+      <label>Difference<input data-field="difference" type="number" step="0.001"></label>
+      <button class="danger" type="button">Remove</button>
+    </div>
+  </template>
+  <template id="line-template-packages">
+    <div class="line-row">
+      <label>Item *<select data-field="item" data-type="relation" data-ref="items" required></select></label>
+      <label>Quantity<input data-field="quantity" type="number" step="0.001"></label>
+      <button class="danger" type="button">Remove</button>
+    </div>
+  </template>
+  <template id="line-template-salesOrders">
+    <div class="line-row">
+      <label>Item *<select data-field="item" data-type="relation" data-ref="items" required></select></label>
+      <label>Ordered Qty<input data-field="orderedQty" type="number" step="0.001"></label>
+      <label>Rate<input data-field="rate" type="number" step="0.01"></label>
+      <label class="readonly-field">Available for Sale<input data-available-for-sale type="text" readonly tabindex="-1" value="-"></label>
+      <button class="danger" type="button">Remove</button>
+    </div>
+  </template>
+  <template id="line-template-invoices">
+    <div class="line-row">
+      <label>Item *<select data-field="item" data-type="relation" data-ref="items" required></select></label>
+      <label>Quantity<input data-field="quantity" type="number" step="0.001"></label>
+      <label>Rate<input data-field="rate" type="number" step="0.01"></label>
+      <label>Tax<input data-field="tax" type="number" step="0.01"></label>
+      <button class="danger" type="button">Remove</button>
+    </div>
+  </template>
+  <template id="line-template-salesReturns">
+    <div class="line-row">
+      <label>Item *<select data-field="item" data-type="relation" data-ref="items" required></select></label>
+      <label>Quantity<input data-field="quantity" type="number" step="0.001"></label>
+      <label>Reason<input data-field="reason" type="text"></label>
+      <button class="danger" type="button">Remove</button>
+    </div>
+  </template>
+  <template id="line-template-creditNotes">
+    <div class="line-row">
+      <label>Item *<select data-field="item" data-type="relation" data-ref="items" required></select></label>
+      <label>Quantity<input data-field="quantity" type="number" step="0.001"></label>
+      <label>Rate<input data-field="rate" type="number" step="0.01"></label>
+      <label>Amount<input data-field="lineTotal" type="number" step="0.01"></label>
+      <button class="danger" type="button">Remove</button>
+    </div>
+  </template>
+
+  <script src="app.js?v=31"></script>
+</body>
+</html>
